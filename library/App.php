@@ -2,6 +2,13 @@
 
 namespace Visit;
 
+use AcfService\Implementations\NativeAcfService;
+use Visit\BikeApprovedAccommodation\AppendBikeApprovedAccommodationInfoToContent;
+use Visit\BikeApprovedAccommodation\BikeApprovedAccommodationDescription;
+use Visit\BikeApprovedAccommodation\BikeApprovedAccommodationInfo;
+use Visit\BikeApprovedAccommodation\BikeApprovedAccommodationTermFinder;
+use WpService\Implementations\NativeWpService;
+
 class App
 {
     private ?array $fields = null;
@@ -65,7 +72,7 @@ class App
 
         add_filter('Municipio/Controller/Archive/modifyQueryArgs', [$this, 'modifyArchiveQueryArgs'], 10, 2);
 
-        add_filter('Municipio/PostObject/getContent', [$this, 'addBikeApprovedAccommodationInfoToPostContent'], 10, 2);
+        add_filter('Municipio/PostObject/getContent', [$this->createAppendBikeApprovedAccommodationInfoToContent(), 'filterContent'], 10, 2);
 
         //Hijack schema properties
         add_filter('Municipio/PostObject/getSchemaProperty/Place/telephone', [$this, 'modifySchemaTelephoneResponse'], 10, 4);
@@ -153,13 +160,19 @@ class App
         return $this->fields[$postId];
     }
 
-    public function addBikeApprovedAccommodationInfoToPostContent($value, $postObject)
+    private function createAppendBikeApprovedAccommodationInfoToContent(): AppendBikeApprovedAccommodationInfoToContent
     {
-        if ($postObject->getPostType() === 'place') {
-            $value .= $this->appendBikeApprovedAccommodationInfo($postObject);
-        }
+        $wpService = new NativeWpService();
 
-        return $value;
+        return new AppendBikeApprovedAccommodationInfoToContent(
+            new BikeApprovedAccommodationInfo(
+                new BikeApprovedAccommodationTermFinder($wpService),
+                new BikeApprovedAccommodationDescription(new NativeAcfService(), $wpService),
+                /** @throws \Throwable When the view fails to render. */
+                static fn(string $view, array $data): string => \render_blade_view($view, $data),
+                $wpService
+            )
+        );
     }
 
     public function hideFiltersOnTerms($displayFilters, $args)
@@ -357,60 +370,5 @@ class App
                 'food-and-beverage',
             ]
         );
-    }
-    /**
-     * Checks if a given term name is the term for the "Bike Approved Accomodation" certification.
-     *
-     * @param string termSlug The slug of the term you want to check.
-     *
-     * @return A boolean value.
-     */
-    public function isBikeApprovedAccommodation(string $termSlug = '')
-    {
-        return in_array(
-            $termSlug,
-            [
-                'bike-approved-accommodation',
-                'bike-approved-acommodation', // common misspelling of "accommodation"
-                'bike-approved-accomodation', // common misspelling of "accommodation"
-                'bike-approved',
-                'bike-friendly-accommodation',
-                'bike-friendly-acommodation', // common misspelling of "accommodation"
-                'bike-friendly-places',
-                'bike-friendly-place',
-                'bike-friendly-location',
-            ]
-        );
-    }
-
-    /**
-     * The function appends information about bike-approved accommodations to a post object if it has a
-     * certain term.
-     *
-     * @param object $postObject
-     *
-     * @return $postObject
-     */
-    public function appendBikeApprovedAccommodationInfo($postObject): string
-    {
-        $terms = get_the_terms($postObject->ID, 'other');
-        if (!empty($terms)) {
-            foreach ($terms as $term) {
-                if ($this->isBikeApprovedAccommodation($term->slug)) {
-                    $description = get_field('description', $term) ?? term_description($term) ?? false;
-                    return apply_filters('the_content', \render_blade_view(
-                        'partials.bike-approved-accommodation',
-                        [
-                            'description' => str_replace(
-                                ["[plats]","[place]"], // Replace with the name of the place being displayed.
-                                $postObject->post_title,
-                                $description
-                            )
-                        ]
-                    ));
-                }
-            }
-        }
-        return '';
     }
 }
