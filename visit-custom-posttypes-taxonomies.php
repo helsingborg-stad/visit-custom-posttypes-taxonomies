@@ -5,6 +5,7 @@
  * Plugin URI: -
  * Description:
  * Version: 2.0.11
+ * Requires PHP: 8.2
  * Author: Anna Johansson
  * Author URI: -
  * Text domain: visit
