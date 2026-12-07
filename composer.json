@@ -14,15 +14,16 @@
         }
     ],
     "require": {
+        "php": "^8.2",
         "composer/installers": "^2.3",
         "helsingborg-stad/acf-export-manager": ">=1.0.0",
-        "helsingborg-stad/wpservice": "^2.0",
+        "helsingborg-stad/wpservice": "^3.0",
         "helsingborg-stad/acfservice": "^1.0"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.5",
         "carthage-software/mago": "^1.0.0-rc.3",
-        "helsingborg-stad/municipio": "^7.101.0",
+        "helsingborg-stad/municipio": "^8.4.8",
         "php-stubs/wordpress-stubs": "^6.7"
     },
     "config": {
