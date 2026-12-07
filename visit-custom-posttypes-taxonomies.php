@@ -4,7 +4,7 @@
  * Plugin Name: Visit Helsingborg: Custom Post Types, Taxonomies and ACF Fields
  * Plugin URI: -
  * Description:
- * Version: 2.0.11
+ * Version: 2.0.12
  * Requires PHP: 8.2
  * Author: Anna Johansson
  * Author URI: -
